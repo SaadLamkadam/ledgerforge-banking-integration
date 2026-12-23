@@ -83,13 +83,13 @@ export function App() {
       <main id="main" className="shell">
         <section id="top" className="hero sm" aria-labelledby="hero-heading">
           <div>
-            <span className="badge badge-accent">Mode: Deterministic Browser Sandbox (Web Crypto SHA-256)</span>
-            <h1 id="hero-heading">Banking integration, verified live.</h1>
+            <span className="badge badge-accent">Sandbox Mode: Web Crypto SHA-256</span>
+            <h1 id="hero-heading">Test all three banking slices live.</h1>
             <p>
-              Interactive React and TypeScript operator console mirroring the C# ASP.NET Core, SQL Server 2022, and EF Core 10 reference backend across all three slices.
+              This React console mirrors our C# ASP.NET Core and SQL Server 2022 backend. Run checks in your browser and inspect each JSON receipt.
             </p>
             <p className="note">
-              <strong>Honest Pattern Boundaries:</strong> ReconBank uses managed file transfer (MFT) patterns built from primitives, not MOVEit product experience. The Routing Layer uses enterprise integration patterns (EIP) built from primitives, not a named ESB product. All data is synthetic.
+              <strong>Honest Boundaries:</strong> ReconBank uses MFT patterns from primitives, not MOVEit product experience. Routing uses EIP patterns from primitives, not a named ESB product. All data is synthetic.
             </p>
             <div className="actions">
               <button
@@ -139,7 +139,7 @@ export function App() {
             <div>
               <h2 id="ledger-heading">Slice 1: LedgerForge Double-Entry Core</h2>
               <p>
-                Fixed-scale integer arithmetic (<code>10^-4</code>, mirroring SQL Server <code>decimal(19,4)</code>), balanced-or-rejected postings, canonical SHA-256 idempotency, and append-only audit chaining.
+                Post fixed-scale money (<code>10^-4</code>, like SQL Server <code>decimal(19,4)</code>). Every write checks balance, key hash, and audit chain.
               </p>
               <div className="actions">
                 <button
@@ -233,7 +233,7 @@ export function App() {
             <div>
               <h2 id="recon-heading">Slice 2: ReconBank MFT Lane</h2>
               <p>
-                Simulates SFTP pickup with pre-parse SHA-256 verification, acknowledgement receipts, and dead-letter quarantine with <code>.reason.json</code>. Built from primitives, not MOVEit product experience.
+                Simulate SFTP pickup with SHA-256 checks before parse. Bad files go to dead-letter with a reason file. Built from primitives, not MOVEit.
               </p>
               <div className="actions">
                 <button
@@ -312,7 +312,7 @@ export function App() {
 
         <figure className="pacing-break">
           <blockquote className="pull-quote">
-            "Every action produces a verifiable hash, a stable LF error code, and an auditable trace."
+            "Every action gives a real hash, a clear error code, and an audit log."
           </blockquote>
           <figcaption>LedgerForge Banking Integration Reference, Gzira, Malta.</figcaption>
         </figure>
@@ -322,7 +322,7 @@ export function App() {
             <div>
               <h2 id="routing-heading">Slice 3: EIP Canonical Payment Routing</h2>
               <p>
-                Channel adapters translate SEPA-style and card-style inputs into a canonical payment message, reject unmasked full PANs (<code>LF-3002</code>), and route deterministically. Built from primitives, not a named ESB product.
+                Map SEPA and card inputs to one message. Block full raw card numbers (<code>LF-3002</code>). Route by rule. Built from primitives, not a named ESB.
               </p>
               <div className="actions">
                 <button
@@ -417,15 +417,15 @@ export function App() {
         <section id="faq" className="sm" aria-labelledby="faq-heading">
           <h2 id="faq-heading">Architecture &amp; Credibility FAQ</h2>
           <details>
-            <summary>Why does the hosted Vercel demo show Browser Sandbox mode?</summary>
+            <summary>Why does this live demo use Sandbox Mode?</summary>
             <p>
-              The full backend runs in ASP.NET Core (.NET 10) with SQL Server 2022 and SFTP containers. On static Vercel hosting, this React app runs a deterministic Web Crypto SHA-256 mirror so reviewers can test every invariant immediately with zero fake backend claims.
+              The full API runs on .NET 10, SQL Server 2022, and SFTP. This web app runs a local SHA-256 copy so you can test each rule fast.
             </p>
           </details>
           <details>
-            <summary>How are MOVEit and ESB product boundaries handled?</summary>
+            <summary>How are MOVEit and ESB terms scoped?</summary>
             <p>
-              ReconBank demonstrates MFT patterns built from primitives (not MOVEit product experience), and the Routing Layer demonstrates EIP patterns built from primitives (not a named ESB product).
+              ReconBank uses MFT patterns from primitives, not MOVEit. The router uses EIP patterns from primitives, not a named ESB.
             </p>
           </details>
         </section>

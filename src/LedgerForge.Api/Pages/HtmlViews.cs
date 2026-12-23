@@ -15,8 +15,9 @@ public static class HtmlViews
     private const string SharedCss = """
         @font-face { font-family: "Archivo"; src: local("Archivo"), local("Helvetica Neue"); font-display: swap; }
         :root {
-          --bg: #fbfbf9; --surface: #f2f2ee; --ink: #0a0a0a; --muted: #525252; --border: #525252;
+          --bg: #fbfbf9; --surface: #fbfbf9; --card: #fbfbf9; --ink: #0a0a0a; --muted: #5c5c5c; --border: #5c5c5c;
           --accent: #0057ff; --accent-ink: #fbfbf9;
+          --color-success: #0057ff; --color-warning: #5c5c5c; --color-error: #0a0a0a; --color-info: #0057ff;
           --font-sans: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
           --radius: 2px; --space-sm: 48px; --space-md: 80px; --space-lg: 112px;
@@ -91,7 +92,7 @@ public static class HtmlViews
           <meta charset="utf-8" />
           {{SharedHeadExtras}}
           <title>LedgerForge Ops Console | Banking Integration Reference</title>
-          <meta name="description" content="Interactive embedded ASP.NET Core banking integration console covering double-entry ledger postings, ReconBank MFT primitives, and SEPA/Card routing." />
+          <meta name="description" content="Embedded ASP.NET Core banking console: double-entry ledger, ReconBank MFT primitives, and EIP canonical payment routing." />
           <link rel="canonical" href="http://localhost:5000/" />
           <meta property="og:type" content="website" />
           <meta property="og:title" content="LedgerForge Ops Console" />
