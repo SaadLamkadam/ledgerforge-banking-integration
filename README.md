@@ -10,7 +10,7 @@ Senior banking integration reference repository in C#, ASP.NET Core (.NET 10), S
 
 ## Delivery Status
 
-* **Slice 1: LedgerForge (COMPLETE, Ready for Review):** Double-entry ledger, `decimal(19,4)` money, balanced-or-rejected postings, `Idempotency-Key` with SHA-256 payload hashing, append-only SHA-256 hash-chained audit log, explicit UTC enforcement, stable RFC 7807 error codes (`LF-1001` to `LF-1010`), `/mentoring`, `/observability`, `14/14` xUnit tests, SQL Server 2022 CI.
+* **Slice 1: LedgerForge (COMPLETE, Ready for Review):** Double-entry ledger, `decimal(19,4)` money, balanced-or-rejected postings, serialized `Idempotency-Key` with canonical SHA-256 payload hashing, append-only SHA-256 hash-chained audit log, explicit UTC enforcement, stable RFC 7807 error codes (`LF-1001` to `LF-1012`), resource GET routes matching `201 Created` `Location` headers, `/mentoring`, `/observability`, `19/19` xUnit tests, zero vulnerable transitive NuGet packages, SQL Server 2022 CI.
 * **Slice 2: ReconBank (Planned, Waiting for Slice 1 Review):** Statement file reconciliation with breaks queue and MFT lane from primitives.
 * **Slice 3: Routing Layer (Planned, Waiting for Slice 2 Review):** Canonical payment message, SEPA-style and card-style adapters, content-based routing, idempotent consumer, and structured logs.
 
@@ -54,6 +54,8 @@ flowchart LR
 | `LF-1008` | `400` | `NON_UTC_TIMESTAMP` | `ValueDateUtc` must use explicit UTC (`+00:00` / trailing `Z`) |
 | `LF-1009` | `409` | `IMMUTABLE_LEDGER_VIOLATION` | Attempted update or delete on append-only ledger or audit rows |
 | `LF-1010` | `409` | `DUPLICATE_ACCOUNT_CODE` | Account code already exists |
+| `LF-1011` | `400` | `INVALID_ACCOUNT_REQUEST` | Account code and name are required |
+| `LF-1012` | `404` | `TRANSACTION_NOT_FOUND` | Referenced journal transaction does not exist |
 
 ## Threat Model (STRIDE Summary)
 

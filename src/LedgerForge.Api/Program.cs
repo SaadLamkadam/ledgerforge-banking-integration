@@ -12,6 +12,7 @@ var connectionString = builder.Configuration.GetConnectionString("LedgerForge");
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<LedgerMetrics>();
 builder.Services.AddSingleton<AuditChainVerifier>();
+builder.Services.AddSingleton<LedgerWriteGate>();
 builder.Services.AddScoped<LedgerPostingService>();
 
 if (provider == "sqlite")
@@ -43,6 +44,23 @@ app.MapGet("/health", () => Results.Ok(new
     timestampUtc = DateTimeOffset.UtcNow,
 }));
 
+app.MapGet("/api/v1/ledger/accounts", async (
+    LedgerPostingService service,
+    CancellationToken cancellationToken) =>
+{
+    return await service.ListAccountsAsync(cancellationToken);
+});
+
+app.MapGet("/api/v1/ledger/accounts/{accountId:guid}", async (
+    Guid accountId,
+    HttpContext httpContext,
+    LedgerPostingService service,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await service.GetAccountAsync(accountId, corrId, cancellationToken);
+});
+
 app.MapPost("/api/v1/ledger/accounts", async (
     CreateAccountRequest request,
     HttpContext httpContext,
@@ -63,6 +81,16 @@ app.MapGet("/api/v1/ledger/accounts/{accountId:guid}/balance", async (
     return await service.GetAccountBalanceAsync(accountId, corrId, cancellationToken);
 });
 
+app.MapGet("/api/v1/ledger/transactions/{transactionId:guid}", async (
+    Guid transactionId,
+    HttpContext httpContext,
+    LedgerPostingService service,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await service.GetTransactionAsync(transactionId, corrId, cancellationToken);
+});
+
 app.MapPost("/api/v1/ledger/transactions", async (
     PostTransactionRequest request,
     HttpContext httpContext,
@@ -72,6 +100,14 @@ app.MapPost("/api/v1/ledger/transactions", async (
     var corrId = ResolveCorrelationId(httpContext);
     var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].ToString();
     return await service.PostTransactionAsync(request, idempotencyKey, corrId, cancellationToken);
+});
+
+app.MapGet("/api/v1/ledger/audit", async (
+    int? limit,
+    LedgerPostingService service,
+    CancellationToken cancellationToken) =>
+{
+    return await service.ListAuditEventsAsync(limit ?? 50, cancellationToken);
 });
 
 app.MapGet("/api/v1/ledger/audit/verify", async (
