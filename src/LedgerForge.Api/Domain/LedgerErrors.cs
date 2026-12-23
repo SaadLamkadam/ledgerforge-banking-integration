@@ -23,6 +23,10 @@ public static class LedgerErrors
     public const string ReconDuplicateFile = "LF-2004";
     public const string ReconBreakNotFound = "LF-2005";
 
+    public const string InvalidSepaPayload = "LF-3001";
+    public const string InvalidCardPayload = "LF-3002";
+    public const string RoutingMessageConflict = "LF-3003";
+
     public static IResult ToProblem(
         int statusCode,
         string errorCode,
