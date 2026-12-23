@@ -77,6 +77,25 @@ public sealed class PaymentRoutingService(
         return Results.Ok(records.Select(ToResponse).ToList());
     }
 
+    public async Task<IResult> GetRoutedMessageAsync(
+        Guid routingId,
+        string correlationId,
+        CancellationToken cancellationToken)
+    {
+        var record = await db.RoutedPaymentRecords
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RoutingId == routingId, cancellationToken);
+
+        return record is null
+            ? LedgerErrors.ToProblem(
+                StatusCodes.Status404NotFound,
+                LedgerErrors.TransactionNotFound,
+                "Routed Message Not Found",
+                $"Routed payment '{routingId}' does not exist.",
+                correlationId)
+            : Results.Ok(ToResponse(record));
+    }
+
     public async Task<IResult> ListFraudHoldsAsync(CancellationToken cancellationToken)
     {
         var records = (await db.RoutedPaymentRecords

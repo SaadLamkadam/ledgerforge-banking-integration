@@ -211,6 +211,16 @@ app.MapGet("/api/v1/routing/messages", async (
     return await router.ListRoutedMessagesAsync(cancellationToken);
 });
 
+app.MapGet("/api/v1/routing/messages/{routingId:guid}", async (
+    Guid routingId,
+    HttpContext httpContext,
+    PaymentRoutingService router,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await router.GetRoutedMessageAsync(routingId, corrId, cancellationToken);
+});
+
 app.MapGet("/api/v1/routing/fraud-holds", async (
     PaymentRoutingService router,
     CancellationToken cancellationToken) =>

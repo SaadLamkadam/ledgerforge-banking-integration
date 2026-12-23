@@ -63,6 +63,12 @@ public sealed class Slice3RoutingLayerTests : IClassFixture<LedgerTestFactory>
         Assert.Equal("corr-sepa-ok", routed.CorrelationId);
         Assert.Contains("not a named ESB", routed.PatternNote, StringComparison.OrdinalIgnoreCase);
 
+        Assert.NotNull(res.Headers.Location);
+        var fetchedRes = await _client.GetAsync(res.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, fetchedRes.StatusCode);
+        var fetched = await fetchedRes.Content.ReadFromJsonAsync<PaymentRoutingResponse>();
+        Assert.Equal(routed.RoutingId, fetched!.RoutingId);
+
         var bal = await _client.GetFromJsonAsync<AccountBalanceResponse>($"/api/v1/ledger/accounts/{debtor.AccountId}/balance");
         Assert.Equal(245.7500m, bal!.Balance);
     }
