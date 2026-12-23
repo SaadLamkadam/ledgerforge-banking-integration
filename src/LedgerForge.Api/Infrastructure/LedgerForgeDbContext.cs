@@ -10,6 +10,8 @@ public sealed class LedgerForgeDbContext(DbContextOptions<LedgerForgeDbContext> 
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<ReconFileTransferBatch> ReconFileTransferBatches => Set<ReconFileTransferBatch>();
+    public DbSet<ReconciliationBreak> ReconciliationBreaks => Set<ReconciliationBreak>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -77,6 +79,41 @@ public sealed class LedgerForgeDbContext(DbContextOptions<LedgerForgeDbContext> 
             e.Property(x => x.PreviousHash).HasMaxLength(64).IsRequired();
             e.Property(x => x.EntryHash).HasMaxLength(64).IsRequired();
             e.HasIndex(x => x.AuditEventId).IsUnique();
+        });
+
+        modelBuilder.Entity<ReconFileTransferBatch>(e =>
+        {
+            e.ToTable("ReconFileTransferBatches");
+            e.HasKey(x => x.BatchId);
+            e.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.ExpectedSha256).HasMaxLength(64).IsRequired();
+            e.Property(x => x.ComputedSha256).HasMaxLength(64).IsRequired();
+            e.Property(x => x.AckReceiptPath).HasMaxLength(400);
+            e.Property(x => x.DeadLetterPath).HasMaxLength(400);
+            e.Property(x => x.ReasonFilePath).HasMaxLength(400);
+            e.Property(x => x.FailureCode).HasMaxLength(32);
+            e.Property(x => x.FailureReason).HasMaxLength(500);
+            e.Property(x => x.CorrelationId).HasMaxLength(128).IsRequired();
+            e.HasIndex(x => x.FileName);
+            e.HasMany(x => x.Breaks)
+                .WithOne(x => x.Batch)
+                .HasForeignKey(x => x.BatchId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ReconciliationBreak>(e =>
+        {
+            e.ToTable("ReconciliationBreaks");
+            e.HasKey(x => x.BreakId);
+            e.Property(x => x.ExternalReference).HasMaxLength(64).IsRequired();
+            e.Property(x => x.ExpectedAmount).HasPrecision(19, 4).IsRequired();
+            e.Property(x => x.ObservedLedgerAmount).HasPrecision(19, 4);
+            e.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+            e.Property(x => x.Detail).HasMaxLength(500).IsRequired();
+            e.Property(x => x.ResolutionNote).HasMaxLength(500);
+            e.HasIndex(x => x.Status);
+            e.HasIndex(x => x.ExternalReference);
         });
     }
 
