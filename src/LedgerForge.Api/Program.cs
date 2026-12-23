@@ -2,6 +2,7 @@ using LedgerForge.Api.Contracts;
 using LedgerForge.Api.Infrastructure;
 using LedgerForge.Api.Pages;
 using LedgerForge.Api.Services;
+using LedgerForge.Api.Services.Recon;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,11 +10,18 @@ var builder = WebApplication.CreateBuilder(args);
 var provider = (builder.Configuration["DATABASE_PROVIDER"] ?? "sqlserver").Trim().ToLowerInvariant();
 var connectionString = builder.Configuration.GetConnectionString("LedgerForge");
 
+var mftRoot = builder.Configuration["MFT_ROOT_DIRECTORY"]
+    ?? Path.Combine(Path.GetTempPath(), "ledgerforge-mft");
+var mftOptions = new ReconMftOptions { RootDirectory = mftRoot };
+
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<LedgerMetrics>();
 builder.Services.AddSingleton<AuditChainVerifier>();
 builder.Services.AddSingleton<LedgerWriteGate>();
+builder.Services.AddSingleton(mftOptions);
+builder.Services.AddSingleton<ISftpPickupClient>(_ => new LocalDirectorySftpPickupClient(mftOptions.RootDirectory));
 builder.Services.AddScoped<LedgerPostingService>();
+builder.Services.AddScoped<ReconBankService>();
 
 if (provider == "sqlite")
 {
@@ -117,6 +125,60 @@ app.MapGet("/api/v1/ledger/audit/verify", async (
 {
     var result = await verifier.VerifyAsync(db, cancellationToken);
     return Results.Ok(result);
+});
+
+app.MapPost("/api/v1/recon/mft/stage", async (
+    StageMftStatementRequest request,
+    ReconBankService recon,
+    CancellationToken cancellationToken) =>
+{
+    return await recon.StageSyntheticFileAsync(request, cancellationToken);
+});
+
+app.MapPost("/api/v1/recon/mft/poll", async (
+    PollMftRequest? request,
+    HttpContext httpContext,
+    ReconBankService recon,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await recon.PollInboxAsync(request?.FileName, corrId, cancellationToken);
+});
+
+app.MapGet("/api/v1/recon/batches", async (
+    ReconBankService recon,
+    CancellationToken cancellationToken) =>
+{
+    return await recon.ListBatchesAsync(cancellationToken);
+});
+
+app.MapGet("/api/v1/recon/batches/{batchId:guid}", async (
+    Guid batchId,
+    HttpContext httpContext,
+    ReconBankService recon,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await recon.GetBatchAsync(batchId, corrId, cancellationToken);
+});
+
+app.MapGet("/api/v1/recon/breaks", async (
+    string? status,
+    ReconBankService recon,
+    CancellationToken cancellationToken) =>
+{
+    return await recon.ListBreaksAsync(status, cancellationToken);
+});
+
+app.MapPost("/api/v1/recon/breaks/{breakId:guid}/resolve", async (
+    Guid breakId,
+    ResolveBreakRequest request,
+    HttpContext httpContext,
+    ReconBankService recon,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await recon.ResolveBreakAsync(breakId, request, corrId, cancellationToken);
 });
 
 app.MapGet("/mentoring", () => Results.Content(HtmlViews.RenderMentoringPage(), "text/html; charset=utf-8"));

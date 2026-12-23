@@ -22,6 +22,12 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 12
+      sftp:
+        image: atmoz/sftp:latest
+        ports:
+          - 2222:22
+        env:
+          SFTP_USERS: "reconuser:CiSyntheticSftp!2026:::inbox"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -33,7 +39,8 @@ jobs:
         run: dotnet build LedgerForge.slnx -c Release --no-restore
       - name: Test (Relational SQLite)
         run: dotnet test LedgerForge.slnx -c Release --no-build --nologo
-      - name: Test (Live SQL Server 2022 with EF Core Migrations)
+      - name: Test (Live SQL Server 2022 with EF Core Migrations and Live SFTP)
         env:
           LEDGERFORGE_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=CiSyntheticOnly!2026"
+          LEDGERFORGE_TEST_SFTP: "Host=localhost;Port=2222;Username=reconuser;Password=CiSyntheticSftp!2026;RemotePath=/inbox"
         run: dotnet test LedgerForge.slnx -c Release --no-build --nologo
