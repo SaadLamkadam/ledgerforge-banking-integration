@@ -100,7 +100,7 @@ export function App() {
                   showResult('SHA-256 audit chain verification', res);
                 }}
               >
-                Verify SHA-256 Audit Chain
+                Get Started: Verify Audit Chain
               </button>
               <a href="https://github.com/SaadLamkadam/ledgerforge-banking-integration" className="btn">
                 View Source &amp; CI (35/35)
@@ -238,7 +238,7 @@ export function App() {
               <div className="actions">
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn"
                   onClick={async () => {
                     const csv =
                       'ExternalReference,AccountCode,Direction,Amount,Currency,ValueDateUtc\n' +
@@ -327,7 +327,7 @@ export function App() {
               <div className="actions">
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn"
                   onClick={async () => {
                     const res = await eng.routeSepa({
                       msgId: `SEPA-${Date.now()}`,
