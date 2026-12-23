@@ -63,3 +63,15 @@ public sealed record AuditVerifyResponse(
     int CheckedCount,
     long? FirstBrokenSequenceNumber,
     string Reason);
+
+public sealed record AuditEventResponse(
+    long SequenceNumber,
+    Guid AuditEventId,
+    DateTimeOffset OccurredAtUtc,
+    string EventType,
+    string Actor,
+    string CorrelationId,
+    string EntityType,
+    string EntityId,
+    string PreviousHash,
+    string EntryHash);

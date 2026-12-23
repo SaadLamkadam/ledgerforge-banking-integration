@@ -402,4 +402,181 @@ public sealed class Slice1LedgerForgeTests : IClassFixture<LedgerTestFactory>
         Assert.DoesNotContain("\u2014", obsHtml);
         Assert.DoesNotContain("\u2013", obsHtml);
     }
+
+    [Fact]
+    public async Task CreateAccount_BlankCodeOrName_Returns400WithLF1011()
+    {
+        var req = new CreateAccountRequest("   ", "Synthetic Blank Code", AccountType.Asset, "EUR");
+        var res = await _client.PostAsJsonAsync("/api/v1/ledger/accounts", req);
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(LedgerErrors.InvalidAccountRequest, await GetErrorCodeAsync(res));
+    }
+
+    [Fact]
+    public async Task GetResources_FollowingCreatedLocationHeadersAndListingAccountsAndAudit_Returns200()
+    {
+        var accReq1 = new CreateAccountRequest($"LOCA-{Guid.NewGuid():N}"[..16], "Location Asset", AccountType.Asset, "EUR");
+        var accRes1 = await _client.PostAsJsonAsync("/api/v1/ledger/accounts", accReq1);
+        Assert.Equal(HttpStatusCode.Created, accRes1.StatusCode);
+        Assert.NotNull(accRes1.Headers.Location);
+        var acc1 = await accRes1.Content.ReadFromJsonAsync<AccountResponse>();
+
+        var fetchedAccRes = await _client.GetAsync(accRes1.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, fetchedAccRes.StatusCode);
+        var fetchedAcc = await fetchedAccRes.Content.ReadFromJsonAsync<AccountResponse>();
+        Assert.Equal(acc1!.AccountId, fetchedAcc!.AccountId);
+
+        var acc2 = await CreateAccountAsync("LOCB", AccountType.Liability, "EUR");
+        var txReq = new PostTransactionRequest(
+            Reference: "SYNTH-LOC",
+            Description: "Location header lookup test",
+            Currency: "EUR",
+            ValueDateUtc: DateTimeOffset.UtcNow,
+            Legs:
+            [
+                new PostingLegRequest(acc1.AccountId, EntryDirection.Debit, 25.00m),
+                new PostingLegRequest(acc2.AccountId, EntryDirection.Credit, 25.00m),
+            ]);
+        var txRes = await PostTransactionAsync(txReq, idempotencyKey: $"loc-{Guid.NewGuid():N}");
+        Assert.Equal(HttpStatusCode.Created, txRes.StatusCode);
+        Assert.NotNull(txRes.Headers.Location);
+        var tx = await txRes.Content.ReadFromJsonAsync<TransactionResponse>();
+
+        var fetchedTxRes = await _client.GetAsync(txRes.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, fetchedTxRes.StatusCode);
+        var fetchedTx = await fetchedTxRes.Content.ReadFromJsonAsync<TransactionResponse>();
+        Assert.Equal(tx!.TransactionId, fetchedTx!.TransactionId);
+        Assert.Equal(2, fetchedTx.Entries.Count);
+
+        var accounts = await _client.GetFromJsonAsync<List<AccountResponse>>("/api/v1/ledger/accounts");
+        Assert.NotNull(accounts);
+        Assert.Contains(accounts, x => x.AccountId == acc1.AccountId);
+
+        var audits = await _client.GetFromJsonAsync<List<AuditEventResponse>>("/api/v1/ledger/audit");
+        Assert.NotNull(audits);
+        Assert.Contains(audits, x => x.EntityId == tx.TransactionId.ToString("D"));
+    }
+
+    [Fact]
+    public async Task PostTransaction_NumericallyEquivalentDecimalScaleAndCurrencyCase_Replays200()
+    {
+        var a = await CreateAccountAsync("CAN1", AccountType.Asset, "EUR");
+        var b = await CreateAccountAsync("CAN2", AccountType.Liability, "EUR");
+        var key = $"canon-{Guid.NewGuid():N}";
+
+        var raw1 = JsonSerializer.Serialize(new
+        {
+            reference = "SYNTH-CANON",
+            description = "Canonical hash test",
+            currency = "eur",
+            valueDateUtc = "2026-12-23T12:00:00Z",
+            legs = new[]
+            {
+                new { accountId = a.AccountId, direction = 1, amount = 42.5m },
+                new { accountId = b.AccountId, direction = 2, amount = 42.5m },
+            },
+        });
+        var raw2 = JsonSerializer.Serialize(new
+        {
+            reference = "SYNTH-CANON",
+            description = "Canonical hash test",
+            currency = "EUR",
+            valueDateUtc = "2026-12-23T12:00:00Z",
+            legs = new[]
+            {
+                new { accountId = a.AccountId, direction = 1, amount = 42.5000m },
+                new { accountId = b.AccountId, direction = 2, amount = 42.5000m },
+            },
+        });
+
+        var msg1 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/ledger/transactions")
+        {
+            Content = new StringContent(raw1, Encoding.UTF8, "application/json"),
+        };
+        msg1.Headers.Add("Idempotency-Key", key);
+
+        var msg2 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/ledger/transactions")
+        {
+            Content = new StringContent(raw2, Encoding.UTF8, "application/json"),
+        };
+        msg2.Headers.Add("Idempotency-Key", key);
+
+        var res1 = await _client.SendAsync(msg1);
+        var res2 = await _client.SendAsync(msg2);
+        Assert.Equal(HttpStatusCode.Created, res1.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, res2.StatusCode);
+
+        var tx2 = await res2.Content.ReadFromJsonAsync<TransactionResponse>();
+        Assert.True(tx2!.ReplayedFromIdempotency);
+    }
+
+    [Fact]
+    public async Task PostTransaction_ConcurrentDistinctPostings_PreserveAuditHashChainAndExactBalance()
+    {
+        var a = await CreateAccountAsync("CONA", AccountType.Asset, "EUR");
+        var b = await CreateAccountAsync("CONB", AccountType.Liability, "EUR");
+
+        var tasks = Enumerable.Range(0, 12).Select(i =>
+        {
+            var req = new PostTransactionRequest(
+                Reference: $"SYNTH-CON-{i}",
+                Description: "Concurrent distinct posting",
+                Currency: "EUR",
+                ValueDateUtc: DateTimeOffset.UtcNow,
+                Legs:
+                [
+                    new PostingLegRequest(a.AccountId, EntryDirection.Debit, 10.25m),
+                    new PostingLegRequest(b.AccountId, EntryDirection.Credit, 10.25m),
+                ]);
+            return PostTransactionAsync(req, idempotencyKey: $"con-dist-{Guid.NewGuid():N}");
+        });
+
+        var responses = await Task.WhenAll(tasks);
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
+
+        var balA = await _client.GetFromJsonAsync<AccountBalanceResponse>($"/api/v1/ledger/accounts/{a.AccountId}/balance");
+        Assert.Equal(123.00m, balA!.Balance);
+
+        var verify = await _client.GetFromJsonAsync<AuditVerifyResponse>("/api/v1/ledger/audit/verify");
+        Assert.NotNull(verify);
+        Assert.True(verify.Valid, verify.Reason);
+    }
+
+    [Fact]
+    public async Task PostTransaction_ConcurrentDuplicateIdempotencyRetries_ProduceSinglePostingAndZero500s()
+    {
+        var a = await CreateAccountAsync("DUPA", AccountType.Asset, "EUR");
+        var b = await CreateAccountAsync("DUPB", AccountType.Liability, "EUR");
+        var key = $"con-dup-{Guid.NewGuid():N}";
+        var req = new PostTransactionRequest(
+            Reference: "SYNTH-CON-DUP",
+            Description: "Concurrent duplicate idempotency retry",
+            Currency: "EUR",
+            ValueDateUtc: new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero),
+            Legs:
+            [
+                new PostingLegRequest(a.AccountId, EntryDirection.Debit, 50.00m),
+                new PostingLegRequest(b.AccountId, EntryDirection.Credit, 50.00m),
+            ]);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => PostTransactionAsync(req, idempotencyKey: key)));
+        Assert.All(responses, r => Assert.True(r.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK, $"Unexpected status {r.StatusCode}"));
+        Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(7, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+
+        var txIds = new HashSet<Guid>();
+        foreach (var r in responses)
+        {
+            var body = await r.Content.ReadFromJsonAsync<TransactionResponse>();
+            txIds.Add(body!.TransactionId);
+        }
+        Assert.Single(txIds);
+
+        var balA = await _client.GetFromJsonAsync<AccountBalanceResponse>($"/api/v1/ledger/accounts/{a.AccountId}/balance");
+        Assert.Equal(50.00m, balA!.Balance);
+
+        var verify = await _client.GetFromJsonAsync<AuditVerifyResponse>("/api/v1/ledger/audit/verify");
+        Assert.NotNull(verify);
+        Assert.True(verify.Valid, verify.Reason);
+    }
 }

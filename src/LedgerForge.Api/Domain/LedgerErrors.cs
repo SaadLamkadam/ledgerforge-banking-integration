@@ -14,6 +14,8 @@ public static class LedgerErrors
     public const string NonUtcTimestamp = "LF-1008";
     public const string ImmutableLedgerViolation = "LF-1009";
     public const string DuplicateAccountCode = "LF-1010";
+    public const string InvalidAccountRequest = "LF-1011";
+    public const string TransactionNotFound = "LF-1012";
 
     public static IResult ToProblem(
         int statusCode,
