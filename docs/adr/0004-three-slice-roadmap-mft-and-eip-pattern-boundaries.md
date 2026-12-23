@@ -1,4 +1,4 @@
-# ADR-0004: Three-Slice Roadmap and Honest MFT/EIP Pattern Boundaries
+# ADR-0004: Three-Slice Roadmap and MFT/EIP Pattern Boundaries
 
 * **Status:** Accepted
 * **Date:** 2026-12-23

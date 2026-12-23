@@ -4,7 +4,7 @@
 
 Senior banking integration reference repository in C#, ASP.NET Core (.NET 10), SQL Server, EF Core, xUnit, Docker, and GitHub Actions. Delivered in three reviewed slices using synthetic data only, zero secrets, and test-first commits.
 
-> **Honest Pattern Boundary:**
+> **Pattern Scope:**
 > * Slice 2 (`ReconBank`) demonstrates **managed file transfer (MFT) patterns built from primitives** (SFTP pickup, SHA-256 verification before processing, acknowledgement receipts, retry with backoff, dead-letter folder with reason file, and full audit trail), **not MOVEit product experience**.
 > * Slice 3 demonstrates **enterprise integration patterns (EIP) built from primitives** (canonical payment message, SEPA-style and card-style adapters, content-based routing, idempotent consumer, correlation IDs), **not a named ESB product**.
 
