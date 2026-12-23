@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LedgerForge.Api/LedgerForge.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LedgerForge.Tests/LedgerForge.Tests.csproj" />
+  </Folder>
+</Solution>
