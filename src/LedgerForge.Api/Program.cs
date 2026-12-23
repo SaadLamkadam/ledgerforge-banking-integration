@@ -3,6 +3,7 @@ using LedgerForge.Api.Infrastructure;
 using LedgerForge.Api.Pages;
 using LedgerForge.Api.Services;
 using LedgerForge.Api.Services.Recon;
+using LedgerForge.Api.Services.Routing;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,10 +19,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<LedgerMetrics>();
 builder.Services.AddSingleton<AuditChainVerifier>();
 builder.Services.AddSingleton<LedgerWriteGate>();
+builder.Services.AddSingleton<StructuredLogBuffer>();
 builder.Services.AddSingleton(mftOptions);
 builder.Services.AddSingleton<ISftpPickupClient>(_ => new LocalDirectorySftpPickupClient(mftOptions.RootDirectory));
 builder.Services.AddScoped<LedgerPostingService>();
 builder.Services.AddScoped<ReconBankService>();
+builder.Services.AddScoped<PaymentRoutingService>();
 
 if (provider == "sqlite")
 {
@@ -181,10 +184,52 @@ app.MapPost("/api/v1/recon/breaks/{breakId:guid}/resolve", async (
     return await recon.ResolveBreakAsync(breakId, request, corrId, cancellationToken);
 });
 
+app.MapPost("/api/v1/routing/sepa", async (
+    SepaPaymentInputRequest request,
+    HttpContext httpContext,
+    PaymentRoutingService router,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await router.RouteSepaAsync(request, corrId, cancellationToken);
+});
+
+app.MapPost("/api/v1/routing/card", async (
+    CardPaymentInputRequest request,
+    HttpContext httpContext,
+    PaymentRoutingService router,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    return await router.RouteCardAsync(request, corrId, cancellationToken);
+});
+
+app.MapGet("/api/v1/routing/messages", async (
+    PaymentRoutingService router,
+    CancellationToken cancellationToken) =>
+{
+    return await router.ListRoutedMessagesAsync(cancellationToken);
+});
+
+app.MapGet("/api/v1/routing/fraud-holds", async (
+    PaymentRoutingService router,
+    CancellationToken cancellationToken) =>
+{
+    return await router.ListFraudHoldsAsync(cancellationToken);
+});
+
+app.MapGet("/api/v1/observability/snapshot", (LedgerMetrics metrics, StructuredLogBuffer logBuffer) =>
+    Results.Ok(new
+    {
+        metrics = metrics.GetSnapshot(),
+        recentLogs = logBuffer.GetRecent(50),
+        timestampUtc = DateTimeOffset.UtcNow,
+    }));
+
 app.MapGet("/mentoring", () => Results.Content(HtmlViews.RenderMentoringPage(), "text/html; charset=utf-8"));
 
-app.MapGet("/observability", (LedgerMetrics metrics) =>
-    Results.Content(HtmlViews.RenderObservabilityPage(metrics.GetSnapshot()), "text/html; charset=utf-8"));
+app.MapGet("/observability", (LedgerMetrics metrics, StructuredLogBuffer logBuffer) =>
+    Results.Content(HtmlViews.RenderObservabilityPage(metrics.GetSnapshot(), logBuffer.GetRecent(25)), "text/html; charset=utf-8"));
 
 app.Run();
 

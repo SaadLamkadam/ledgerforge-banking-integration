@@ -12,6 +12,7 @@ public sealed class LedgerForgeDbContext(DbContextOptions<LedgerForgeDbContext> 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<ReconFileTransferBatch> ReconFileTransferBatches => Set<ReconFileTransferBatch>();
     public DbSet<ReconciliationBreak> ReconciliationBreaks => Set<ReconciliationBreak>();
+    public DbSet<RoutedPaymentRecord> RoutedPaymentRecords => Set<RoutedPaymentRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -115,6 +116,22 @@ public sealed class LedgerForgeDbContext(DbContextOptions<LedgerForgeDbContext> 
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.ExternalReference);
         });
+
+        modelBuilder.Entity<RoutedPaymentRecord>(e =>
+        {
+            e.ToTable("RoutedPaymentRecords");
+            e.HasKey(x => x.RoutingId);
+            e.Property(x => x.MessageId).HasMaxLength(128).IsRequired();
+            e.Property(x => x.PayloadHashSha256).HasMaxLength(64).IsRequired();
+            e.Property(x => x.EndToEndReference).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Amount).HasPrecision(19, 4).IsRequired();
+            e.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+            e.Property(x => x.RuleMatched).HasMaxLength(128).IsRequired();
+            e.Property(x => x.CorrelationId).HasMaxLength(128).IsRequired();
+            e.Property(x => x.ResponseBodyJson).IsRequired();
+            e.HasIndex(x => new { x.Channel, x.MessageId }).IsUnique();
+            e.HasIndex(x => x.Destination);
+        });
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -136,7 +153,7 @@ public sealed class LedgerForgeDbContext(DbContextOptions<LedgerForgeDbContext> 
         foreach (var entry in ChangeTracker.Entries())
         {
             if (entry.State is EntityState.Modified or EntityState.Deleted &&
-                entry.Entity is JournalTransaction or LedgerEntry or AuditEvent)
+                entry.Entity is JournalTransaction or LedgerEntry or AuditEvent or RoutedPaymentRecord)
             {
                 throw new InvalidOperationException(
                     $"{LedgerErrors.ImmutableLedgerViolation}: {entry.Entity.GetType().Name} is append-only and cannot be modified or deleted.");

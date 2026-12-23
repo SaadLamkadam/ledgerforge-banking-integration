@@ -366,6 +366,78 @@ namespace LedgerForge.Api.Infrastructure.Migrations
                     b.ToTable("ReconciliationBreaks", (string)null);
                 });
 
+            modelBuilder.Entity("LedgerForge.Api.Domain.RoutedPaymentRecord", b =>
+                {
+                    b.Property<Guid>("RoutingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<int>("Destination")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EndToEndReference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("LedgerTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MessageId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("PayloadHashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("ProcessedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReconBreakId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResponseBodyJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RuleMatched")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTimeOffset>("ValueDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("RoutingId");
+
+                    b.HasIndex("Destination");
+
+                    b.HasIndex("Channel", "MessageId")
+                        .IsUnique();
+
+                    b.ToTable("RoutedPaymentRecords", (string)null);
+                });
+
             modelBuilder.Entity("LedgerForge.Api.Domain.LedgerEntry", b =>
                 {
                     b.HasOne("LedgerForge.Api.Domain.Account", "Account")

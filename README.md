@@ -10,9 +10,10 @@ Senior banking integration reference repository in C#, ASP.NET Core (.NET 10), S
 
 ## Delivery Status
 
-* **Slice 1: LedgerForge (COMPLETE, Ready for Review):** Double-entry ledger, `decimal(19,4)` money, balanced-or-rejected postings, serialized `Idempotency-Key` with canonical SHA-256 payload hashing, append-only SHA-256 hash-chained audit log, explicit UTC enforcement, stable RFC 7807 error codes (`LF-1001` to `LF-1012`), resource GET routes matching `201 Created` `Location` headers, `/mentoring`, `/observability`, `19/19` xUnit tests, zero vulnerable transitive NuGet packages, SQL Server 2022 CI.
-* **Slice 2: ReconBank (Planned, Waiting for Slice 1 Review):** Statement file reconciliation with breaks queue and MFT lane from primitives.
-* **Slice 3: Routing Layer (Planned, Waiting for Slice 2 Review):** Canonical payment message, SEPA-style and card-style adapters, content-based routing, idempotent consumer, and structured logs.
+* **Slice 1: LedgerForge (COMPLETE):** Double-entry ledger, `decimal(19,4)` money, balanced-or-rejected postings, serialized `Idempotency-Key` with canonical SHA-256 payload hashing, append-only SHA-256 hash-chained audit log, explicit UTC enforcement, stable RFC 7807 error codes (`LF-1001` to `LF-1012`), resource GET routes matching `201 Created` `Location` headers.
+* **Slice 2: ReconBank (COMPLETE):** Statement file reconciliation with breaks queue and MFT lane built from primitives (SFTP pickup via `SSH.NET` or local directory, pre-processing SHA-256 checksum verification, ACK receipts, exponential backoff retries, dead-letter quarantine with `.reason.json` files, audited break resolution, error codes `LF-2001` to `LF-2005`). Explicitly **not MOVEit product experience**.
+* **Slice 3: Routing Layer (COMPLETE):** Canonical payment message, SEPA-style and card-style adapters (rejecting unmasked PANs with `LF-3002`), content-based router to Ledger / Fraud Hold / Breaks Queue, idempotent consumer (`LF-3003`), correlation IDs, structured JSON log ring buffer, `/observability`, `/mentoring`. Explicitly **not a named ESB product**.
+* **Verification:** `35/35` xUnit tests passing on Relational SQLite AND live SQL Server 2022 + `atmoz/sftp` CI, `0 Warning(s)`, `0` vulnerable NuGet packages, zero em/en dashes.
 
 ## Architecture (3 Slices)
 
@@ -56,6 +57,14 @@ flowchart LR
 | `LF-1010` | `409` | `DUPLICATE_ACCOUNT_CODE` | Account code already exists |
 | `LF-1011` | `400` | `INVALID_ACCOUNT_REQUEST` | Account code and name are required |
 | `LF-1012` | `404` | `TRANSACTION_NOT_FOUND` | Referenced journal transaction does not exist |
+| `LF-2001` | `422` | `RECON_CHECKSUM_MISMATCH` | Inbound statement SHA-256 failed before processing (dead-lettered) |
+| `LF-2002` | `422` | `RECON_MALFORMED_STATEMENT` | Statement CSV syntax, scale, or UTC timestamp invalid (dead-lettered) |
+| `LF-2003` | `503` | `RECON_PICKUP_EXHAUSTED` | SFTP pickup exhausted exponential backoff retry budget |
+| `LF-2004` | `409` | `RECON_DUPLICATE_FILE` | Identical file name and checksum already reconciled |
+| `LF-2005` | `404` | `RECON_BREAK_NOT_FOUND` | Referenced break or batch ID not found, or empty resolution note |
+| `LF-3001` | `400` | `INVALID_SEPA_PAYLOAD` | SEPA-style input validation failed |
+| `LF-3002` | `400` | `INVALID_CARD_PAYLOAD` | Card-style validation failed (including unmasked full PAN detection) |
+| `LF-3003` | `409` | `ROUTING_MESSAGE_CONFLICT` | Duplicate `MessageId` received with a mutated payload hash |
 
 ## Threat Model (STRIDE Summary)
 
@@ -84,6 +93,6 @@ docker compose up --build
 
 ## Engineering Documentation
 
-* **ADRs:** [0001](docs/adr/0001-double-entry-decimal-and-utc-invariants.md), [0002](docs/adr/0002-sql-server-ef-core-and-dual-relational-testing.md), [0003](docs/adr/0003-idempotency-payload-hash-and-immutable-audit-chain.md), [0004](docs/adr/0004-three-slice-roadmap-mft-and-eip-pattern-boundaries.md)
-* **Incident Runbooks:** [RB-01 Unbalanced Posting Spike](docs/runbooks/RB-01-unbalanced-posting-spike.md), [RB-02 Idempotency Conflict Storm](docs/runbooks/RB-02-idempotency-conflict-and-replay-storms.md), [RB-03 Audit Hash-Chain Failure](docs/runbooks/RB-03-audit-hash-chain-verification-failure.md)
+* **ADRs:** [0001](docs/adr/0001-double-entry-decimal-and-utc-invariants.md), [0002](docs/adr/0002-sql-server-ef-core-and-dual-relational-testing.md), [0003](docs/adr/0003-idempotency-payload-hash-and-immutable-audit-chain.md), [0004](docs/adr/0004-three-slice-roadmap-mft-and-eip-pattern-boundaries.md), [0005](docs/adr/0005-reconbank-mft-lane-primitives-and-breaks-queue.md), [0006](docs/adr/0006-canonical-payment-message-and-content-based-routing.md)
+* **Incident Runbooks:** [RB-01 Unbalanced Posting Spike](docs/runbooks/RB-01-unbalanced-posting-spike.md), [RB-02 Idempotency Conflict Storm](docs/runbooks/RB-02-idempotency-conflict-and-replay-storms.md), [RB-03 Audit Hash-Chain Failure](docs/runbooks/RB-03-audit-hash-chain-verification-failure.md), [RB-04 MFT Dead-Letter & Breaks Triage](docs/runbooks/RB-04-mft-dead-letter-and-recon-breaks-triage.md), [RB-05 Fraud Hold & Routing Breaks Triage](docs/runbooks/RB-05-fraud-hold-and-routing-breaks-triage.md)
 * **Governance & Onboarding:** [Code Review Checklist](docs/CODE_REVIEW_CHECKLIST.md), [Mentoring Guide](docs/MENTORING.md)
