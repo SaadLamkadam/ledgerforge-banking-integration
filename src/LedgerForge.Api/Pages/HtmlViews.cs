@@ -121,7 +121,7 @@ public static class HtmlViews
               <div>
                 <h1 id="hero-h">LedgerForge Ops Console</h1>
                 <p>Interactive banking integration console running directly against live ASP.NET Core endpoints. Synthetic data only, zero secrets, zero em-dashes.</p>
-                <p class="note"><strong>Honest Boundaries:</strong> Slice 2 (ReconBank) uses MFT patterns built from primitives, not MOVEit product experience. Slice 3 uses EIP routing patterns built from primitives, not a named ESB product.</p>
+                <p class="note"><strong>Pattern Scope:</strong> Slice 2 (ReconBank) uses MFT patterns built from primitives, not MOVEit product experience. Slice 3 uses EIP routing patterns built from primitives, not a named ESB product.</p>
                 <div class="actions">
                   <button type="button" class="btn btn-primary" id="btn-seed">Load Synthetic Demo Data</button>
                   <button type="button" class="btn" id="btn-verify">Verify SHA-256 Audit Chain</button>
@@ -336,7 +336,7 @@ public static class HtmlViews
           <main id="main" class="shell">
           <section class="sm">
           <h1>LedgerForge Mentoring Guide</h1>
-          <p class="note">Honest framing: Slice 2 (ReconBank) demonstrates managed file transfer (MFT) patterns built from primitives, not MOVEit product experience. Slice 3 demonstrates enterprise integration patterns (EIP) built from primitives, not a named ESB product.</p>
+          <p class="note">Pattern Scope: Slice 2 (ReconBank) demonstrates managed file transfer (MFT) patterns built from primitives, not MOVEit product experience. Slice 3 demonstrates enterprise integration patterns (EIP) built from primitives, not a named ESB product.</p>
           <h2>Core Banking Invariants (All 3 Slices)</h2>
           <ul>
             <li>Use <code>decimal(19,4)</code> for money. Never use binary floating point types such as <code>double</code> or <code>float</code>.</li>

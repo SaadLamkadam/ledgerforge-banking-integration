@@ -89,7 +89,7 @@ export function App() {
               This React console mirrors our C# ASP.NET Core and SQL Server 2022 backend. Run checks in your browser and inspect each JSON receipt.
             </p>
             <p className="note">
-              <strong>Honest Boundaries:</strong> ReconBank uses MFT patterns from primitives, not MOVEit product experience. Routing uses EIP patterns from primitives, not a named ESB product. All data is synthetic.
+              <strong>Pattern Scope:</strong> ReconBank uses MFT patterns from primitives, not MOVEit product experience. Routing uses EIP patterns from primitives, not a named ESB product. All data is synthetic.
             </p>
             <div className="actions">
               <button
@@ -415,7 +415,7 @@ export function App() {
         </section>
 
         <section id="faq" className="sm" aria-labelledby="faq-heading">
-          <h2 id="faq-heading">Architecture &amp; Credibility FAQ</h2>
+          <h2 id="faq-heading">Architecture FAQ</h2>
           <details>
             <summary>Why does this live demo use Sandbox Mode?</summary>
             <p>
