@@ -33,6 +33,11 @@ public sealed class LedgerTestFactory : WebApplicationFactory<Program>, IDisposa
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<LedgerForgeDbContext>>();
+            services.RemoveAll<DbContextOptions>();
+            foreach (var d in services.Where(s => s.ServiceType.FullName?.Contains("IDbContextOptionsConfiguration") == true).ToList())
+            {
+                services.Remove(d);
+            }
 
             if (UsingSqlServer)
             {
