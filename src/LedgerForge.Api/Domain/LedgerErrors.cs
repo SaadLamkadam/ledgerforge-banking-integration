@@ -17,6 +17,12 @@ public static class LedgerErrors
     public const string InvalidAccountRequest = "LF-1011";
     public const string TransactionNotFound = "LF-1012";
 
+    public const string ReconChecksumMismatch = "LF-2001";
+    public const string ReconMalformedStatement = "LF-2002";
+    public const string ReconPickupExhausted = "LF-2003";
+    public const string ReconDuplicateFile = "LF-2004";
+    public const string ReconBreakNotFound = "LF-2005";
+
     public static IResult ToProblem(
         int statusCode,
         string errorCode,
