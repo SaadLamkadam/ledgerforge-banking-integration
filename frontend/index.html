@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>LedgerForge Banking Integration Console | Saad Lamkadam</title>
+    <meta
+      name="description"
+      content="Interactive React and TypeScript operator console for LedgerForge: double-entry ledger, ReconBank MFT primitives (not MOVEit), and EIP payment routing (not a named ESB)."
+    />
+    <link rel="canonical" href="https://ledgerforge-banking-integration.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="LedgerForge Banking Integration Console" />
+    <meta
+      property="og:description"
+      content="Three-slice banking integration console with deterministic Web Crypto SHA-256 sandbox and live ASP.NET Core API mode."
+    />
+    <meta property="og:url" content="https://ledgerforge-banking-integration.vercel.app/" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a'/%3E%3Cpath d='M8 22L16 8l8 14H8z' fill='%230057ff'/%3E%3C/svg%3E"
+    />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Organization","name":"Saad Lamkadam Engineering","url":"https://saadlamkadam.vercel.app"}
+    </script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"LedgerForge Banking Integration Console","description":"Interactive three-slice banking integration console with deterministic Web Crypto SHA-256 sandbox and live ASP.NET Core API mode.","applicationCategory":"DeveloperApplication","operatingSystem":"Web","url":"https://ledgerforge-banking-integration.vercel.app/"}
+    </script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does this demo connect to a real bank or vendor ESB/MFT product?","acceptedAnswer":{"@type":"Answer","text":"No. All data is synthetic. ReconBank uses MFT patterns built from primitives (not MOVEit product experience), and the Routing Layer uses EIP patterns built from primitives (not a named ESB product)."}},{"@type":"Question","name":"Does the live Vercel demo store cookies or send personal data?","acceptedAnswer":{"@type":"Answer","text":"No. The browser sandbox runs locally using Web Crypto SHA-256 with synthetic records and zero tracking cookies."}}]}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <!-- optional consent-gated analytics adapter: plausible.io (off until explicit user consent; zero cookies) -->
+  </body>
+</html>

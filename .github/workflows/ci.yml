@@ -44,3 +44,9 @@ jobs:
           LEDGERFORGE_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=CiSyntheticOnly!2026"
           LEDGERFORGE_TEST_SFTP: "Host=localhost;Port=2222;Username=reconuser;Password=CiSyntheticSftp!2026;RemotePath=/inbox"
         run: dotnet test LedgerForge.slnx -c Release --no-build --nologo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Frontend Test and Build (React + TypeScript)
+        working-directory: frontend
+        run: npm ci && npm test && npm run build
