@@ -25,6 +25,15 @@ builder.Services.AddSingleton<ISftpPickupClient>(_ => new LocalDirectorySftpPick
 builder.Services.AddScoped<LedgerPostingService>();
 builder.Services.AddScoped<ReconBankService>();
 builder.Services.AddScoped<PaymentRoutingService>();
+builder.Services.AddScoped<DemoSeedService>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
 
 if (provider == "sqlite")
 {
@@ -38,6 +47,19 @@ else
 }
 
 var app = builder.Build();
+
+app.UseCors();
+
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["X-Frame-Options"] = "DENY";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    ctx.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; connect-src 'self' http://localhost:* https://localhost:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';";
+    await next();
+});
 
 static string ResolveCorrelationId(HttpContext ctx)
 {
@@ -235,6 +257,27 @@ app.MapGet("/api/v1/observability/snapshot", (LedgerMetrics metrics, StructuredL
         recentLogs = logBuffer.GetRecent(50),
         timestampUtc = DateTimeOffset.UtcNow,
     }));
+
+app.MapGet("/", (LedgerMetrics metrics) =>
+    Results.Content(HtmlViews.RenderOpsConsolePage(metrics.GetSnapshot()), "text/html; charset=utf-8"));
+
+app.MapGet("/robots.txt", () =>
+    Results.Content("User-agent: *\nAllow: /\n", "text/plain; charset=utf-8"));
+
+app.MapGet("/sitemap.xml", () =>
+    Results.Content(
+        "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>http://localhost:5000/</loc></url></urlset>",
+        "application/xml; charset=utf-8"));
+
+app.MapPost("/api/v1/demo/seed", async (
+    HttpContext httpContext,
+    DemoSeedService seeder,
+    CancellationToken cancellationToken) =>
+{
+    var corrId = ResolveCorrelationId(httpContext);
+    var result = await seeder.SeedAsync(corrId, cancellationToken);
+    return Results.Ok(result);
+});
 
 app.MapGet("/mentoring", () => Results.Content(HtmlViews.RenderMentoringPage(), "text/html; charset=utf-8"));
 
